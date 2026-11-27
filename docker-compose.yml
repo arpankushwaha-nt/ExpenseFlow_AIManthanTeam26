@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: expenseflow
+      POSTGRES_USER: ${DB_USER:-expenseflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-expenseflow}
+    ports: ["5432:5432"]
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-expenseflow}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/expenseflow
+      DB_USER: ${DB_USER:-expenseflow}
+      DB_PASSWORD: ${DB_PASSWORD:-expenseflow}
+      RECEIPTS_DIR: /data/receipts
+      SEED_ENABLED: "true"
+    ports: ["8080:8080"]
+    volumes: [receipts:/data/receipts]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: ./frontend
+    ports: ["5173:80"]
+    depends_on: [api]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+    depends_on: [api]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  dbdata:
+  receipts:

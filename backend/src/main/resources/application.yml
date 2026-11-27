@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: expenseflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/expenseflow}
+    username: ${DB_USER:expenseflow}
+    password: ${DB_PASSWORD:expenseflow}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 20MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+expenseflow:
+  receipts-dir: ${RECEIPTS_DIR:./uploads}
+  seed:
+    enabled: ${SEED_ENABLED:true}
+    employees: 150
+    departments: 8
+    historical-claims: 3000
+  policy:
+    receipt-mandatory-above: 500
+    auto-approve-max-total: 5000
+    sample-audit-rate: 0.10
+    weekend-flag: true
+    tier1-cities: [Mumbai, Delhi, Bengaluru, Chennai, Hyderabad, Kolkata, Pune, Ahmedabad]
+    limits:
+      MEAL:  { amount: 1500, per: DAY }
+      HOTEL: { amount: 4000, tier1-amount: 6000, per: NIGHT }
+      CAB:   { amount: 2000, per: TRIP }
+  approval:
+    auditor-threshold: 25000
+    head-threshold: 100000

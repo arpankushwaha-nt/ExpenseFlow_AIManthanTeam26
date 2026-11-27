@@ -1,0 +1,24 @@
+# Thresholds are placeholders — validate them as a team (brief requires this) and record the reasoning in docs/runbook.md.
+# Backend must publish gauges: expenseflow_approval_queue_size, expenseflow_oldest_pending_approval_hours
+groups:
+  - name: expenseflow
+    rules:
+      - alert: OldestPendingApprovalTooOld
+        expr: max(expenseflow_oldest_pending_approval_hours) > 48
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "A claim has waited more than 48h for approval"
+          runbook: "docs/runbook.md#oldest-pending-approval"
+      - alert: ApprovalQueueBacklog
+        expr: sum(expenseflow_approval_queue_size) > 200
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Approval queue backlog above 200"
+      - alert: ApiHighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m])) by (le)) > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "API p95 latency above 1s"
